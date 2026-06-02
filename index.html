@@ -17,6 +17,27 @@
   --mah:#c0392b;--bao:#2980b9;--mop:#27ae60;--aca:#8e44ad;
 }
 body{background:var(--bg);color:var(--tx);font-size:14px;min-height:100vh;overflow-x:hidden;}
+
+/* LOGIN */
+#loginPage{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;}
+#loginPage.hidden{display:none;}
+.login-box{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:40px 44px;width:100%;max-width:420px;text-align:center;}
+.login-logo{font-family:'DM Serif Display',serif;font-size:26px;margin-bottom:4px;}
+.login-logo span{color:var(--blu);}
+.login-subtitle{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:1px;margin-bottom:32px;}
+.login-title{font-size:18px;font-weight:600;margin-bottom:6px;}
+.login-desc{font-size:12px;color:var(--mu);margin-bottom:28px;}
+.login-field{margin-bottom:14px;text-align:left;}
+.login-label{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;display:block;}
+.login-input{width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;color:var(--tx);font:14px 'Outfit',sans-serif;outline:none;transition:border-color .15s;}
+.login-input:focus{border-color:var(--blu);}
+.login-input.error{border-color:var(--red);}
+.login-btn{width:100%;background:var(--blu);color:#fff;border:none;border-radius:8px;padding:11px;font:600 14px 'Outfit',sans-serif;cursor:pointer;margin-top:6px;transition:opacity .15s;letter-spacing:.3px;}
+.login-btn:hover{opacity:.88;}
+.login-error{color:var(--red);font-size:12px;margin-top:10px;min-height:18px;}
+.login-footer{font-size:11px;color:var(--dm);margin-top:24px;}
+.login-eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--mu);font-size:14px;user-select:none;}
+.login-field-wrap{position:relative;}
 #nav{position:fixed;top:0;left:0;width:220px;height:100vh;background:var(--sf);border-right:1px solid var(--bd);display:flex;flex-direction:column;z-index:100;overflow-y:auto;}
 .nav-logo{padding:16px 16px 12px;border-bottom:1px solid var(--bd);}
 .nav-logo .school{font-family:'DM Serif Display',serif;font-size:18px;}
@@ -143,7 +164,33 @@ body{background:var(--bg);color:var(--tx);font-size:14px;min-height:100vh;overfl
 </style>
 </head>
 <body>
-<nav id="nav">
+
+<!-- LOGIN SCREEN -->
+<div id="loginPage">
+  <div class="login-box">
+    <div class="login-logo">Oakwood <span>Academy</span></div>
+    <div class="login-subtitle">Deputy Principal's Dashboard</div>
+    <div style="width:40px;height:2px;background:var(--blu);margin:0 auto 28px;border-radius:2px;"></div>
+    <div class="login-title">Welcome back</div>
+    <div class="login-desc">Sign in to access the academic dashboard</div>
+    <div class="login-field">
+      <label class="login-label">Username</label>
+      <input class="login-input" type="text" id="loginUser" placeholder="Enter username" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-field">
+      <label class="login-label">Password</label>
+      <div class="login-field-wrap">
+        <input class="login-input" type="password" id="loginPass" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()">
+        <span class="login-eye" onclick="togglePw()" id="eyeIcon">👁</span>
+      </div>
+    </div>
+    <div class="login-error" id="loginError"></div>
+    <button class="login-btn" onclick="doLogin()">Sign In →</button>
+    <div class="login-footer">Oakwood Academy · Academic Management System<br>Confidential — Authorised Access Only</div>
+  </div>
+</div>
+
+<nav id="nav" style="display:none;">
   <div class="nav-logo">
     <div class="school">Oakwood <span style="color:var(--blu)">Academy</span></div>
     <div class="sub">Deputy Principal's Dashboard</div>
@@ -168,8 +215,12 @@ body{background:var(--bg);color:var(--tx);font-size:14px;min-height:100vh;overfl
   <div class="ni" onclick="showPage('performers')"><span class="ic">🏆</span>High Performers <span class="nb g" id="pfBadge">—</span></div>
   <div class="ni" onclick="showPage('consistent')"><span class="ic">📈</span>Consistency Tracker</div>
   <div class="ni" onclick="showPage('subjects')"><span class="ic">📚</span>Subject Analysis</div>
+  <div style="margin-top:auto;padding:14px 16px;border-top:1px solid var(--bd);">
+    <div style="font-size:11px;color:var(--mu);margin-bottom:8px;" id="loggedInAs"></div>
+    <div class="ni" style="color:var(--red);border-left:none;padding:7px 0;" onclick="doLogout()"><span class="ic">🚪</span>Sign Out</div>
+  </div>
 </nav>
-<div id="main">
+<div id="main" style="display:none">
 
 <!-- DASHBOARD -->
 <div id="dashboardPage" class="page active">
@@ -825,8 +876,89 @@ function renderSubjChart(){
   document.getElementById('sDBody').innerHTML=entries.map(([sub,avg])=>{const b=SUBJ_BELOW[sub]||0;const n=SUBJ_COUNTS[sub]||1;const fr=Math.round(b/n*100);const c=avgColor(avg);const fc=fr>30?'var(--red)':fr>15?'var(--ora)':'var(--mu)';const ass=avg>=70?'✅ Strong':avg>=60?'🟡 Good':avg>=50?'🟠 Needs Support':'🔴 Concern';return`<tr><td><strong>${sub}</strong></td><td><strong style="color:${c}">${avg}%</strong></td><td style="color:var(--mu)">${n}</td><td style="color:${fc}">${b}</td><td><div class="bwrap" style="width:60px;display:inline-block;vertical-align:middle"><div class="bfill" style="width:${fr}%;background:${fc}"></div></div> <span style="color:${fc};font-size:10px">${fr}%</span></td><td style="font-size:12px">${ass}</td></tr>`;}).join('');
 }
 
-// ── INIT ──
-renderDashboard();
+// ══════════════════════════════════════════════════
+// ── LOGIN SYSTEM ──
+// ══════════════════════════════════════════════════
+
+// Credentials — change these to your own username and password
+const CREDENTIALS = [
+  { username: 'deputy', password: 'Oakwood2026', label: 'Deputy Principal' },
+  { username: 'principal', password: 'Principal2026', label: 'Principal' }
+];
+
+const SESSION_KEY = 'oakwood_dp_session';
+
+function doLogin(){
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  const errEl = document.getElementById('loginError');
+  const userEl = document.getElementById('loginUser');
+  const passEl = document.getElementById('loginPass');
+
+  errEl.textContent = '';
+  userEl.classList.remove('error');
+  passEl.classList.remove('error');
+
+  if(!user || !pass){
+    errEl.textContent = 'Please enter both username and password.';
+    if(!user) userEl.classList.add('error');
+    if(!pass) passEl.classList.add('error');
+    return;
+  }
+
+  const match = CREDENTIALS.find(c => c.username === user && c.password === pass);
+  if(match){
+    // Save session to sessionStorage (clears when tab closes)
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ username: match.username, label: match.label, time: Date.now() }));
+    showDashboard(match.label);
+  } else {
+    errEl.textContent = 'Incorrect username or password. Please try again.';
+    passEl.classList.add('error');
+    passEl.value = '';
+    passEl.focus();
+    // Shake animation
+    const box = document.querySelector('.login-box');
+    box.style.animation = 'shake .3s ease';
+    setTimeout(()=>box.style.animation='', 400);
+  }
+}
+
+function showDashboard(label){
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('nav').style.display = 'flex';
+  document.getElementById('main').style.display = 'block';
+  document.getElementById('loggedInAs').textContent = '👤 ' + label;
+}
+
+function doLogout(){
+  sessionStorage.removeItem(SESSION_KEY);
+  document.getElementById('loginPage').classList.remove('hidden');
+  document.getElementById('nav').style.display = 'none';
+  document.getElementById('main').style.display = 'none';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').textContent = '';
+}
+
+function togglePw(){
+  const inp = document.getElementById('loginPass');
+  const eye = document.getElementById('eyeIcon');
+  if(inp.type === 'password'){ inp.type = 'text'; eye.textContent = '🙈'; }
+  else { inp.type = 'password'; eye.textContent = '👁'; }
+}
+
+// Check for existing session on load
+(function checkSession(){
+  const saved = sessionStorage.getItem(SESSION_KEY);
+  if(saved){
+    try {
+      const s = JSON.parse(saved);
+      showDashboard(s.label);
+    } catch(e){
+      sessionStorage.removeItem(SESSION_KEY);
+    }
+  }
+})();
 renderLearners();
 renderRisk();
 
@@ -1103,6 +1235,7 @@ function refreshDashboard(d){
 .clear-btn{background:var(--sf2);border:1px solid var(--bd);color:var(--mu);border-radius:8px;padding:8px 16px;font-size:12px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .15s;}
 .clear-btn:hover{border-color:var(--red);color:var(--red);}
 #uploadLog{max-height:180px;overflow-y:auto;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 #uploadLog:empty{display:none;}
 #uploadLog::-webkit-scrollbar{width:4px;}
 #uploadLog::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:4px;}
